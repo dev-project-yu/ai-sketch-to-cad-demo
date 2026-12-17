@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PlanAI · 손그림 도면 → CAD 자동 변환</title>
+<style>
+:root{--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f3f4f6;--acc:#2563eb;--acc2:#e7eefe;--teal:#0d8a7a;--teal2:#dff4f0;--amber:#b7791f;--amber2:#fdf2dc;--red:#c2413b;--red2:#fde8e6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Malgun Gothic","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:13px;width:1600px;height:900px;overflow:hidden}
+.view{display:none;height:900px;flex-direction:column}
+body.v-main .main,body.v-model .model{display:flex}
+.top{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:18px;flex:none}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#0f172a);display:grid;place-items:center;color:#fff;font-style:normal;font-size:12px}
+.tenant{color:var(--mut);padding-left:18px;border-left:1px solid var(--line)}
+.sp{flex:1}
+.demo{font-size:10px;font-weight:700;color:#b7791f;background:#fdf2dc;padding:3px 8px;border-radius:20px;border:1px solid #f3d9a4}
+.me{width:32px;height:32px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:11px}
+.steps{display:flex;gap:6px}
+.steps span{font-size:11.5px;padding:5px 11px;border-radius:20px;background:#f1f2f5;color:#6b7280}
+.steps span.on{background:var(--acc);color:#fff;font-weight:700}
+.steps span.done{background:var(--acc2);color:var(--acc)}
+.wrap{flex:1;display:grid;grid-template-columns:1fr 1fr 360px;gap:12px;padding:14px 18px;min-height:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.ch{padding:11px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex:none}
+.ch h3{font-size:14px}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:20px;font-weight:600;white-space:nowrap}
+.t-acc{background:var(--acc2);color:var(--acc)}.t-teal{background:var(--teal2);color:var(--teal)}.t-amber{background:var(--amber2);color:var(--amber)}.t-red{background:var(--red2);color:var(--red)}.t-gray{background:#f1f2f4;color:#4b5563}
+.paperbg{flex:1;background:#e8e4da;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+.paper{background:#fbf8f0;box-shadow:0 8px 22px rgba(0,0,0,.2);transform:rotate(-1.2deg);background-image:repeating-linear-gradient(#fbf8f0 0 23px,#dfe7f0 23px 24px)}
+.cadbg{flex:1;background:#1c1f24;min-height:0;position:relative}
+.cadbg svg,.paper svg{display:block}
+.cbar{display:flex;gap:10px;align-items:center;padding:9px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut);flex:none}
+.lg{display:flex;align-items:center;gap:4px}.lg i{width:12px;height:3px;display:inline-block}
+.sec{padding:11px 16px;border-bottom:1px solid #f0f1f4}
+.sec h4{font-size:11.5px;color:var(--mut);font-weight:600;margin-bottom:7px;display:flex;gap:6px;align-items:center}
+.rc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.rc div{background:#f7f8fa;border-radius:8px;padding:7px 9px;font-size:11px;color:var(--mut)}
+.rc b{display:block;font-size:17px;color:var(--ink)}
+.chk{display:flex;gap:7px;font-size:12px;padding:3px 0;align-items:flex-start;line-height:1.45}
+.chk i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;flex:none;margin-top:1px}
+.ok i{background:var(--teal2);color:var(--teal)}.wa i{background:var(--amber2);color:var(--amber)}
+.chk small{display:block;color:var(--mut);font-size:10.8px}
+.layers{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:11.8px}
+.layers span{display:flex;align-items:center;gap:6px}
+.layers span i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.act{padding:12px 16px;display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.btn{border:0;border-radius:9px;padding:10px 12px;font-weight:700;font-family:inherit;font-size:12.2px}
+.b1{background:var(--acc);color:#fff;flex:1}.b2{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.qt{width:100%;border-collapse:collapse;font-size:12px}
+.qt th{color:var(--mut);font-weight:600;font-size:10.8px;text-align:left;padding:4px 3px;border-bottom:1px solid var(--line)}
+.qt td{padding:5px 3px;border-bottom:1px solid #f2f3f6}
+.qt .r{text-align:right}
+.qt tr.tot td{font-weight:800;color:var(--acc);border-bottom:0;font-size:13px}
+.m2{flex:1;display:grid;grid-template-columns:330px 1fr 380px;gap:12px;padding:14px 18px;min-height:0}
+.vp{flex:1;position:relative;background:#eef0f3;min-height:0}
+.vp canvas{width:100%;height:100%;display:block}
+.fmt{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fmt div{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;font-weight:700}
+.fmt div small{display:block;font-weight:400;color:var(--mut);font-size:10.8px;margin-top:2px}
+.hist div{display:flex;gap:8px;font-size:12px;padding:6px 0;border-bottom:1px solid #f2f3f6;align-items:center}
+.hist div small{color:var(--mut);margin-left:auto;font-size:10.8px}
+.rl{position:absolute;transform:translate(-50%,-50%);background:rgba(15,23,42,.82);color:#fff;font-size:11px;padding:3px 7px;border-radius:5px;white-space:nowrap}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+
+<section class="view main">
+ <div class="top">
+  <div class="logo"><i>P</i>PlanAI</div>
+  <div class="tenant">데모 리모델링 · 현장 실측 #A-1217 · 아파트 32평</div>
+  <div class="steps"><span class="done">① 사진 업로드</span><span class="on">② 인식 · CAD 변환</span><span>③ 물량 · 견적</span><span>④ 3D · 공유</span></div>
+  <div class="sp"></div><span class="demo">DEMO</span><div class="me">실측</div>
+ </div>
+ <div class="wrap">
+  <div class="card">
+   <div class="ch"><h3>현장 손그림 (사진 촬영본)</h3><div class="sp"></div><span class="tag t-gray">IMG_0417.jpg · 기울기 −1.2° 보정</span></div>
+   <div class="paperbg"><div class="paper"><svg id="sk" width="560" height="470"></svg></div></div>
+   <div class="cbar">📷 현장에서 종이에 그린 실측 도면을 휴대폰으로 촬영해 업로드<div class="sp"></div>손글씨 치수 18개 인식</div>
+  </div>
+  <div class="card">
+   <div class="ch"><h3>CAD 변환 결과</h3><span class="tag t-acc">DXF · 레이어 5</span><div class="sp"></div><span class="tag t-gray">변환 14초</span></div>
+   <div class="cadbg"><svg id="cad" width="100%" height="100%" viewBox="-1500 -1700 12900 11000" preserveAspectRatio="xMidYMid meet"></svg></div>
+   <div class="cbar"><span class="lg"><i style="background:#e5e7eb"></i>벽체</span><span class="lg"><i style="background:#22d3ee"></i>창</span><span class="lg"><i style="background:#facc15"></i>문</span><span class="lg"><i style="background:#4ade80"></i>치수</span><span class="lg"><i style="background:#f472b6"></i>실명·메모</span><div class="sp"></div>단위 mm · 벽 두께 200 자동 적용</div>
+  </div>
+  <div class="card">
+   <div class="ch"><h3>인식 결과 · 검증</h3><div class="sp"></div><span class="tag t-amber">확인 1</span></div>
+   <div class="sec">
+    <h4>인식된 요소</h4>
+    <div class="rc"><div>벽체<b>11</b></div><div>문<b>4</b></div><div>창<b>4</b></div><div>치수<b>18</b></div><div>실명<b>6</b></div><div>메모<b>3</b></div></div>
+   </div>
+   <div class="sec">
+    <h4>치수 · 형상 검증</h4>
+    <div class="chk ok"><i>✓</i><div>세로 치수 합 4,200 + 3,000 = 7,200 (전체와 일치)</div></div>
+    <div class="chk wa"><i>!</i><div><b>가로 치수 합 불일치</b> 5,400 + 4,100 = 9,500 ≠ 전체 9,600<small>주방 폭 "4100"을 4,200으로 보정 제안 (현관·욕실 치수와 정합) → 현장 확인 요청</small></div></div>
+    <div class="chk ok"><i>✓</i><div>벽 끝점 자동 정렬 (흔들린 선 → 직교 보정 23곳)</div></div>
+    <div class="chk ok"><i>✓</i><div>문 열림 방향·창 위치 인식, 실명 6개 매칭</div></div>
+   </div>
+   <div class="sec">
+    <h4>손글씨 메모 → 텍스트</h4>
+    <div class="chk ok"><i>✓</i><div>"싱크대 그대로" → 주방 / 철거 제외</div></div>
+    <div class="chk ok"><i>✓</i><div>"벽 철거?" → 거실-방2 벽 · 철거 후보 표시</div></div>
+    <div class="chk ok"><i>✓</i><div>"콘센트 2개 추가" → 안방 · 전기 공사 항목</div></div>
+   </div>
+   <div class="sec" style="border-bottom:0">
+    <h4>레이어</h4>
+    <div class="layers"><span><i style="background:#e5e7eb"></i>A-WALL 벽체</span><span><i style="background:#22d3ee"></i>A-WIND 창호</span><span><i style="background:#facc15"></i>A-DOOR 문</span><span><i style="background:#4ade80"></i>A-DIMS 치수</span><span><i style="background:#f472b6"></i>A-ANNO 실명·메모</span></div>
+   </div>
+   <div class="act"><button class="btn b1">DXF 다운로드</button><button class="btn b2">PDF</button><button class="btn b2">물량 산출 →</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="view model">
+ <div class="top">
+  <div class="logo"><i>P</i>PlanAI</div>
+  <div class="tenant">현장 실측 #A-1217 · 물량 산출 · 3D 확인</div>
+  <div class="steps"><span class="done">① 사진 업로드</span><span class="done">② 인식 · CAD 변환</span><span class="on">③ 물량 · 견적</span><span class="on">④ 3D · 공유</span></div>
+  <div class="sp"></div><span class="demo">DEMO</span><div class="me">실측</div>
+ </div>
+ <div class="m2">
+  <div class="card">
+   <div class="ch"><h3>내보내기 · 연동</h3></div>
+   <div class="sec">
+    <h4>파일 형식</h4>
+    <div class="fmt"><div>DXF<small>CAD 프로그램에서 바로 편집</small></div><div>PDF 도면<small>A3 · 축척 1/50 자동</small></div><div>물량표 엑셀<small>공종별 수량·면적</small></div><div>3D 공유 링크<small>고객 휴대폰에서 확인</small></div></div>
+   </div>
+   <div class="sec">
+    <h4>최근 변환 이력</h4>
+    <div class="hist">
+     <div><span class="tag t-teal">완료</span>A-1217 아파트 32평<small>14초</small></div>
+     <div><span class="tag t-teal">완료</span>A-1216 상가 1층 카페<small>19초</small></div>
+     <div><span class="tag t-amber">확인</span>A-1215 단독주택 2층<small>치수 2곳</small></div>
+     <div><span class="tag t-teal">완료</span>A-1214 오피스텔 원룸<small>9초</small></div>
+     <div><span class="tag t-teal">완료</span>A-1213 아파트 24평<small>12초</small></div>
+    </div>
+   </div>
+   <div class="sec" style="border-bottom:0">
+    <h4>도입 효과 (데모 기준)</h4>
+    <div class="rc" style="grid-template-columns:1fr 1fr"><div>도면 정리 시간<b>2시간 → 15분</b></div><div>물량 산출<b>자동</b></div><div>치수 오류 사전 발견<b>건당 평균 1.4개</b></div><div>견적 회신<b>당일</b></div></div>
+   </div>
+  </div>
+  <div class="card">
+   <div class="ch"><h3>3D 확인 (CAD에서 자동 생성)</h3><div class="sp"></div><span class="tag t-acc">벽 높이 2,400</span><span class="tag t-red">철거 후보 벽</span></div>
+   <div class="vp"><canvas id="c3d"></canvas><div id="rl"></div></div>
+  </div>
+  <div class="card">
+   <div class="ch"><h3>공종별 물량 · 개략 견적</h3><div class="sp"></div><span class="tag t-teal">단가표 연동</span></div>
+   <div class="sec">
+    <table class="qt">
+     <tr><th>공종</th><th class="r">수량</th><th class="r">금액</th></tr>
+     <tr><td>바닥 강마루 (욕실 제외)</td><td class="r">62.6㎡</td><td class="r">344만</td></tr>
+     <tr><td>도배 (벽·천장)</td><td class="r">231.4㎡</td><td class="r">278만</td></tr>
+     <tr><td>걸레받이·몰딩</td><td class="r">96.8m</td><td class="r">58만</td></tr>
+     <tr><td>욕실 타일 (벽·바닥)</td><td class="r">31.2㎡</td><td class="r">187만</td></tr>
+     <tr><td>방문 교체</td><td class="r">4개</td><td class="r">160만</td></tr>
+     <tr><td>창호 (시스템창)</td><td class="r">4개 · 11.8㎡</td><td class="r">472만</td></tr>
+     <tr><td>비내력벽 철거 (거실-방2)</td><td class="r">3.0m</td><td class="r">45만</td></tr>
+     <tr><td>전기 (콘센트 추가)</td><td class="r">2개소</td><td class="r">16만</td></tr>
+     <tr class="tot"><td>개략 합계 (VAT 별도)</td><td></td><td class="r">1,560만</td></tr>
+    </table>
+   </div>
+   <div class="sec" style="border-bottom:0">
+    <h4>실별 면적</h4>
+    <table class="qt">
+     <tr><th>실</th><th class="r">면적</th><th>메모</th></tr>
+     <tr><td>거실</td><td class="r">22.7㎡</td><td>벽 철거 시 +12.6㎡</td></tr>
+     <tr><td>주방</td><td class="r">12.6㎡</td><td>싱크대 유지</td></tr>
+     <tr><td>안방</td><td class="r">12.6㎡</td><td>콘센트 2 추가</td></tr>
+     <tr><td>방2 · 욕실 · 현관</td><td class="r">20.6㎡</td><td>—</td></tr>
+    </table>
+   </div>
+  </div>
+ </div>
+</section>
+
+<script type="module">
+const view=location.hash.slice(1)||'main';document.body.className='v-'+view;
+// plan in mm. walls as segments [x1,y1,x2,y2]
+const W=[[0,0,9600,0],[9600,0,9600,7200],[9600,7200,0,7200],[0,7200,0,0],[5400,0,5400,4200],[0,4200,9600,4200],[5400,3000,9600,3000],[4200,4200,4200,7200],[7200,4200,7200,7200]];
+const WIN=[[1200,0,4200,0],[6400,0,8600,0],[900,7200,3300,7200],[4900,7200,6500,7200]];
+const DOOR=[[3200,4200,4000,4200,1],[4400,4200,5200,4200,1],[7600,4200,8400,4200,1],[9600,3200,9600,4100,-1]];
+const ROOMS=[['거실',2700,2100],['주방',7500,1500],['현관',7500,3600],['안방',2100,5700],['방2',5700,5700],['욕실',8400,5700]];
+const ns='http://www.w3.org/2000/svg';
+const el=(p,t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+if(view==='main'){
+ // ---------- sketch ----------
+ const sk=document.getElementById('sk');const s=.047,ox=50,oy=55;
+ const defs=el(sk,'defs',{});const f=el(defs,'filter',{id:'rough'});el(f,'feTurbulence',{type:'fractalNoise',baseFrequency:'.03',numOctaves:'2',seed:'4'});el(f,'feDisplacementMap',{in:'SourceGraphic',scale:'4.5'});
+ const g=el(sk,'g',{filter:'url(#rough)',stroke:'#3a3a40','stroke-linecap':'round',fill:'none'});
+ let sd=3;const rn=()=>{sd=(sd*9301+49297)%233280;return sd/233280-.5};
+ W.forEach(([a,b,c,d])=>{for(let k=0;k<2;k++)el(g,'line',{x1:ox+a*s+rn()*3,y1:oy+b*s+rn()*3,x2:ox+c*s+rn()*3,y2:oy+d*s+rn()*3,'stroke-width':k?1.2:2.2,opacity:k?.6:.9})});
+ WIN.forEach(([a,b,c,d])=>{const off=b===0?-5:5;el(g,'line',{x1:ox+a*s,y1:oy+b*s+off,x2:ox+c*s,y2:oy+d*s+off,'stroke-width':1.3});el(g,'line',{x1:ox+a*s,y1:oy+b*s+off*.4,x2:ox+c*s,y2:oy+d*s+off*.4,'stroke-width':1})});
+ DOOR.forEach(([a,b,c,d,dir])=>{if(b===d){const r=(c-a)*s;el(g,'path',{d:`M${ox+a*s} ${oy+b*s} l0 ${r*dir} A${r} ${r} 0 0 ${dir>0?0:1} ${ox+c*s} ${oy+b*s}`,'stroke-width':1.2})}else{const r=(d-b)*s;el(g,'path',{d:`M${ox+a*s} ${oy+b*s} l${-r} 0 A${r} ${r} 0 0 0 ${ox+a*s} ${oy+d*s}`,'stroke-width':1.2})}});
+ const tg=el(sk,'g',{fill:'#2f3a8f','font-family':'Segoe Print, Gungsuh, cursive'});
+ const T=(x,y,t,sz=13,rot=0,col)=>{const e=el(tg,'text',{x,y,'font-size':sz,transform:`rotate(${rot} ${x} ${y})`,'text-anchor':'middle'});if(col)e.setAttribute('fill',col);e.textContent=t;return e};
+ // dims
+ const dg=el(sk,'g',{stroke:'#2f3a8f','stroke-width':1,filter:'url(#rough)'});
+ const dimH=(a,b,y)=>{el(dg,'line',{x1:ox+a*s,y1:y,x2:ox+b*s,y2:y});el(dg,'line',{x1:ox+a*s,y1:y-5,x2:ox+a*s,y2:y+5});el(dg,'line',{x1:ox+b*s,y1:y-5,x2:ox+b*s,y2:y+5})};
+ const dimV=(a,b,x)=>{el(dg,'line',{x1:x,y1:oy+a*s,x2:x,y2:oy+b*s});el(dg,'line',{x1:x-5,y1:oy+a*s,x2:x+5,y2:oy+a*s});el(dg,'line',{x1:x-5,y1:oy+b*s,x2:x+5,y2:oy+b*s})};
+ dimH(0,5400,oy-22);dimH(5400,9600,oy-22);dimH(0,9600,oy-42);dimV(0,4200,ox-22);dimV(4200,7200,ox-22);dimV(0,7200,ox+9600*s+30);
+ dimH(0,4200,oy+7200*s+24);dimH(4200,7200,oy+7200*s+24);dimH(7200,9600,oy+7200*s+24);
+ T(ox+2700*s,oy-26,'5400',13,-2);T(ox+7500*s,oy-26,'4100',13,1);T(ox+4800*s,oy-46,'9600',14,-1);
+ T(ox-28,oy+2100*s,'4200',12,-90);T(ox-28,oy+5700*s,'3000',12,-88);T(ox+9600*s+44,oy+3600*s,'7200',13,90);
+ T(ox+2100*s,oy+7200*s+42,'4200',12,1);T(ox+5700*s,oy+7200*s+42,'3000',12,-2);T(ox+8400*s,oy+7200*s+42,'2400',12,2);
+ ROOMS.forEach(([n,x,y],i)=>T(ox+x*s,oy+y*s,n,16,(i%2?2:-3),'#333'));
+ T(ox+7500*s+10,oy+2000*s,'싱크대 그대로',11,-4,'#c0392b');T(ox+5400*s+36,oy+5000*s-4,'벽 철거?',11,-8,'#c0392b');
+ T(ox+2100*s,oy+6500*s,'콘센트 2개 추가',11,-2,'#c0392b');
+ el(sk,'path',{d:`M${ox+5400*s+16} ${oy+5000*s+2} q -6 18 -2 34`,stroke:'#c0392b',fill:'none','stroke-width':1.2,filter:'url(#rough)'});
+ T(70,440,'12/16 실측  김○○',12,-2,'#555');
+ // ---------- CAD ----------
+ const cad=document.getElementById('cad');const t=200;
+ const wallG=el(cad,'g',{});
+ const defs2=el(cad,'defs',{});const pat=el(defs2,'pattern',{id:'hatch',width:120,height:120,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});el(pat,'line',{x1:0,y1:0,x2:0,y2:120,stroke:'#9ca3af','stroke-width':14});
+ // draw walls as rects
+ W.forEach(([a,b,c,d],i)=>{const outer=i<4;const th=outer?t:t*.6;const x=Math.min(a,c)-(a===c?th/2:0),y=Math.min(b,d)-(b===d?th/2:0),w=a===c?th:Math.abs(c-a),h=b===d?th:Math.abs(d-b);
+  const demo=(a===5400&&b===0&&d===4200);
+  el(wallG,'rect',{x,y,width:w,height:h,fill:'url(#hatch)',stroke:demo?'#f87171':'#e5e7eb','stroke-width':demo?40:22,'stroke-dasharray':demo?'160 90':'none'})});
+ // openings: windows
+ WIN.forEach(([a,b,c,d])=>{el(cad,'rect',{x:a,y:b-t/2,width:c-a,height:t,fill:'#1c1f24'});for(const o of [-60,0,60])el(cad,'line',{x1:a,y1:b+o,x2:c,y2:b+o,stroke:'#22d3ee','stroke-width':18})});
+ DOOR.forEach(([a,b,c,d,dir])=>{if(b===d){const r=c-a;el(cad,'rect',{x:a,y:b-70,width:r,height:140,fill:'#1c1f24'});el(cad,'line',{x1:a,y1:b,x2:a,y2:b+r*dir,stroke:'#facc15','stroke-width':22});el(cad,'path',{d:`M${a} ${b+r*dir} A${r} ${r} 0 0 ${dir>0?0:1} ${c} ${b}`,stroke:'#facc15','stroke-width':14,fill:'none','stroke-dasharray':'60 40'})}else{const r=d-b;el(cad,'rect',{x:a-t/2,y:b,width:t,height:r,fill:'#1c1f24'});el(cad,'line',{x1:a,y1:b,x2:a-r,y2:b,stroke:'#facc15','stroke-width':22});el(cad,'path',{d:`M${a-r} ${b} A${r} ${r} 0 0 0 ${a} ${d}`,stroke:'#facc15','stroke-width':14,fill:'none','stroke-dasharray':'60 40'})}});
+ // dims
+ const dc='#4ade80';const dims=el(cad,'g',{stroke:dc,'stroke-width':12,fill:dc,'font-size':260,'font-family':'Consolas, monospace'});
+ const H=(a,b,y,txt,warn)=>{el(dims,'line',{x1:a,y1:y,x2:b,y2:y});for(const x of [a,b]){el(dims,'line',{x1:x,y1:y-120,x2:x,y2:y+120});el(dims,'line',{x1:x-70,y1:y+70,x2:x+70,y2:y-70,'stroke-width':20})}const e=el(dims,'text',{x:(a+b)/2,y:y-70,'text-anchor':'middle',stroke:'none'});e.textContent=txt;if(warn){e.setAttribute('fill','#fbbf24');el(dims,'rect',{x:(a+b)/2-520,y:y-390,width:1040,height:400,fill:'none',stroke:'#fbbf24','stroke-width':22,rx:60})}};
+ const V=(a,b,x,txt)=>{el(dims,'line',{x1:x,y1:a,x2:x,y2:b});for(const y of [a,b]){el(dims,'line',{x1:x-120,y1:y,x2:x+120,y2:y});el(dims,'line',{x1:x-70,y1:y+70,x2:x+70,y2:y-70,'stroke-width':20})}const e=el(dims,'text',{x:x-90,y:(a+b)/2,'text-anchor':'middle',stroke:'none',transform:`rotate(-90 ${x-90} ${(a+b)/2})`});e.textContent=txt};
+ H(0,5400,-650,'5,400');H(5400,9600,-650,'4,200 (보정)',true);H(0,9600,-1250,'9,600');V(0,4200,-650,'4,200');V(4200,7200,-650,'3,000');V(0,7200,10300,'7,200');
+ H(0,4200,7900,'4,200');H(4200,7200,7900,'3,000');H(7200,9600,7900,'2,400');
+ const an=el(cad,'g',{fill:'#f472b6','font-size':300,'text-anchor':'middle','font-family':'Malgun Gothic'});
+ const area={거실:'22.7㎡',주방:'12.6㎡',현관:'5.0㎡',안방:'12.6㎡',방2:'9.0㎡',욕실:'7.2㎡'};
+ ROOMS.forEach(([n,x,y])=>{const e=el(an,'text',{x,y});e.textContent=n;const e2=el(an,'text',{x,y:y+330,'font-size':210,fill:'#f9a8d4'});e2.textContent=area[n]});
+ const m1=el(an,'text',{x:5400,y:4950,'font-size':200,fill:'#f87171'});m1.textContent='철거 후보';
+}
+
+if(view==='model'){
+ const THREE=await import('three');
+ const c=document.getElementById('c3d');const Wd=c.clientWidth,Hd=c.clientHeight;
+ const r=new THREE.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(Wd,Hd,false);r.shadowMap.enabled=true;r.outputColorSpace=THREE.SRGBColorSpace;
+ const sc=new THREE.Scene();sc.background=new THREE.Color('#eef0f3');
+ const M=(col,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.85},o));
+ const S=.001,H=2.4;
+ const floorCols={거실:'#d9b48a',주방:'#e7dcc8',현관:'#cfcfcf',안방:'#d9b48a',방2:'#d9b48a',욕실:'#b9d3dc'};
+ const rects={거실:[0,0,5400,4200],주방:[5400,0,9600,3000],현관:[5400,3000,9600,4200],안방:[0,4200,4200,7200],방2:[4200,4200,7200,7200],욕실:[7200,4200,9600,7200]};
+ for(const [n,[a,b,cc,d]] of Object.entries(rects)){const m=new THREE.Mesh(new THREE.BoxGeometry((cc-a)*S,.02,(d-b)*S),M(floorCols[n]));m.position.set((a+cc)/2*S-4.8,.01,(b+d)/2*S-3.6);m.receiveShadow=true;sc.add(m)}
+ const wallM=M('#f7f7f5',{roughness:.9}),demoM=M('#f87171',{roughness:.9,transparent:true,opacity:.75}),glassM=M('#9fd6ec',{transparent:true,opacity:.55,roughness:.1});
+ const seg=(a,b,c2,d,th,h,y0,mat)=>{const L=Math.hypot(c2-a,d-b)*S;const m=new THREE.Mesh(new THREE.BoxGeometry(a===c2?th:L,h,a===c2?L:th),mat);m.position.set((a+c2)/2*S-4.8,y0+h/2,(b+d)/2*S-3.6);m.castShadow=m.receiveShadow=true;sc.add(m)};
+ // split walls by openings
+ const openings=[...WIN.map(w=>({w,type:'win'})),...DOOR.map(w=>({w,type:'door'}))];
+ W.forEach(([a,b,c2,d],i)=>{const th=i<4?.2:.12;const horiz=b===d;const lo=horiz?Math.min(a,c2):Math.min(b,d),hi=horiz?Math.max(a,c2):Math.max(b,d);const fixed=horiz?b:a;
+  const ops=openings.filter(o=>{const[x1,y1,x2,y2]=o.w;return horiz?(y1===fixed&&y2===fixed&&x1>=lo&&x2<=hi):(x1===fixed&&x2===fixed&&y1>=lo&&y2<=hi)}).map(o=>({s:horiz?o.w[0]:o.w[1],e:horiz?o.w[2]:o.w[3],type:o.type})).sort((p,q)=>p.s-q.s);
+  const demo=(a===5400&&b===0&&d===4200);let cur=lo;const mk=(s1,e1,h,y0,mat)=>horiz?seg(s1,fixed,e1,fixed,th,h,y0,mat):seg(fixed,s1,fixed,e1,th,h,y0,mat);
+  for(const o of ops){if(o.s>cur)mk(cur,o.s,H,0,demo?demoM:wallM);if(o.type==='win'){mk(o.s,o.e,.9,0,wallM);mk(o.s,o.e,.3,2.1,wallM);mk(o.s,o.e,1.2,.9,glassM)}else{mk(o.s,o.e,.3,2.1,wallM)}cur=o.e}
+  if(cur<hi)mk(cur,hi,H,0,demo?demoM:wallM)});
+ // simple furniture: sink counter, sofa, bed
+ const box=(w,h,d,col,x,z,y=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(col));m.position.set(x,y+h/2,z);m.castShadow=true;sc.add(m)};
+ box(3.2,.9,.6,'#8a8f98',7.5-4.8,.35-3.6);box(2.2,.45,.9,'#c9bba3',.6-4.8+1.2,2.1-3.6+1.4);box(1.6,.45,2.0,'#e9e2d6',2.1-4.8,5.9-3.6);box(.9,.5,1.6,'#e9e2d6',5.7-4.8,6.2-3.6);
+ sc.add(new THREE.HemisphereLight('#ffffff','#c9c2b6',1.1));const sun=new THREE.DirectionalLight('#fff4e5',1.8);sun.position.set(3,9,-4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sc.add(sun);
+ const cam=new THREE.PerspectiveCamera(38,Wd/Hd,.1,100);cam.position.set(6.2,9.6,10.2);cam.lookAt(0,0,.2);r.render(sc,cam);
+ const rl=document.getElementById('rl');
+ rl.innerHTML=Object.entries(rects).map(([n,[a,b,cc,d]])=>{const v=new THREE.Vector3((a+cc)/2*S-4.8,.05,(b+d)/2*S-3.6).project(cam);return `<div class="rl" style="left:${(v.x+1)/2*Wd}px;top:${(1-v.y)/2*Hd}px">${n}</div>`}).join('');
+}
+</script>
+</body>
+</html>
